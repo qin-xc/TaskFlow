@@ -18,6 +18,40 @@ npm start    # 启动后打开 http://localhost:3000/api/tasks
 
 无第三方依赖，只需要 Node.js 18 以上。
 
+## 接口说明
+
+### 任务列表：GET /api/tasks
+
+查询参数（都可省略，可任意组合，筛选与搜索先执行、再分页）：
+
+| 参数 | 含义 | 备注 |
+| --- | --- | --- |
+| status | 按状态筛选 | 取值 todo / doing / done；传不存在的值返回空列表 |
+| assignee | 按负责人筛选 | 与 users 接口里的 name 对应 |
+| keyword | 按标题搜索（第 7 课） | 标题包含关键词即命中，英文大小写不敏感；不传或为空（含纯空格）当作不搜索；百分号、引号等特殊字符按普通字符处理 |
+| page | 页码 | 从 1 开始，默认 1 |
+| pageSize | 每页条数 | 默认 20 |
+
+返回结构固定为 `{ total, page, pageSize, items }`：`total` 是筛选与搜索之后、
+分页之前的总数；`items` 是当前页的任务数组，每条任务带
+`id、title、assignee、status、dueDate、priority` 字段
+（priority 取值 high / medium / low，没标的按 medium 返回，第 6 课）。
+一条都没命中时返回空列表、`total` 为 0，不报错。
+
+真实示例（先 `npm start`，再在另一个终端运行）：
+
+```bash
+curl "http://localhost:3000/api/tasks?keyword=登录"
+# {"total":1,"page":1,"pageSize":20,"items":[{"id":3,"title":"修复登录页样式","assignee":"小林","status":"todo","priority":"medium","dueDate":"2026-11-06"}]}
+
+curl "http://localhost:3000/api/tasks?status=done&pageSize=2&page=2"
+# {"total":5,"page":2,"pageSize":2,"items":[{"id":11,"title":"整理用户反馈","assignee":"小王","status":"done","priority":"low","dueDate":"2026-10-25"},{"id":15,"title":"复核数据备份","assignee":"小陈","status":"done","priority":"medium","dueDate":"2026-10-27"}]}
+```
+
+### 用户列表：GET /api/users
+
+无参数，返回全部用户数组，字段为 `id、name`。任务的 assignee 与这里的 name 对应。
+
 ## 这些测试哪来的？
 
 完成版共 12 条：`tasks.test.js` 6 条是初始版就有的项目自带回归网；

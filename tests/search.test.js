@@ -46,6 +46,12 @@ test("特殊字符按普通字符处理：百分号不报错、返回空列表",
   assert.deepEqual(payload.items, []);
 });
 
+test("超长关键词不报错，返回空列表", () => {
+  const payload = callList({ keyword: "题".repeat(200) });
+  assert.equal(payload.total, 0);
+  assert.deepEqual(payload.items, []);
+});
+
 test("搜索可以和状态筛选叠加", () => {
   const payload = callList({ keyword: "任务", status: "doing" });
   assert.ok(payload.items.length > 0);
