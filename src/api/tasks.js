@@ -36,6 +36,35 @@ function listTasks(req, res) {
     return true;
   });
 
+  // 排序（第 13 课，次序：先筛选、再排序、最后分页）：
+  // sort=dueDate 按截止日期升序、没日期的排最后；sort=priority 按优先级降序。
+  // 两档都带上原始下标做次序兜底，保证相同键值时相对顺序稳定。
+  // 不带 sort（或取值不认识）时顺序与原来完全一致——默认顺序是契约，不许变。
+  const sort = req.query.sort;
+  let ordered = filtered;
+  if (sort === "dueDate" || sort === "priority") {
+    const rank = { high: 0, medium: 1, low: 2 };
+    ordered = filtered
+      .map((t, i) => [t, i])
+      .sort((a, b) => {
+        if (sort === "dueDate") {
+          const da = a[0].dueDate || "";
+          const db = b[0].dueDate || "";
+          if (da !== db) {
+            if (!da) return 1;
+            if (!db) return -1;
+            return da < db ? -1 : 1;
+          }
+        } else {
+          const diff =
+            rank[a[0].priority ?? DEFAULT_PRIORITY] - rank[b[0].priority ?? DEFAULT_PRIORITY];
+          if (diff !== 0) return diff;
+        }
+        return a[1] - b[1];
+      })
+      .map(([t]) => t);
+  }
+
   // 分页参数：page 从 1 开始，pageSize 默认 20（任务单要求每页 20 条）。
   const page = Number(req.query.page) || 1;
   const pageSize = Number(req.query.pageSize) || 20;
@@ -45,7 +74,7 @@ function listTasks(req, res) {
   // 再派生 isOverdue（第 12 课）：截止日期早于今天、且还没完成，就算逾期。
   // isOverdue 是算出来的，不往数据里存。
   const today = formatDate(new Date());
-  const items = filtered.slice(start, start + pageSize).map((t) => {
+  const items = ordered.slice(start, start + pageSize).map((t) => {
     const priority = t.priority ?? DEFAULT_PRIORITY;
     const isOverdue = t.dueDate < today && t.status !== "done";
     return { ...t, priority, priorityText: toPriorityText(priority), isOverdue };
