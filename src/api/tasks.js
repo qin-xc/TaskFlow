@@ -7,6 +7,14 @@ const tasks = loadTasks();
 // 数据里还没标优先级的任务，组装返回时按默认档 medium 补上。
 const DEFAULT_PRIORITY = "medium";
 
+// 优先级的文字说明（第 11 课派生的字段）：把内部取值翻成高 / 中 / 低，
+// 调用方不用再对着内部取值自己猜。空值、未知取值一律按默认档兜底。
+const PRIORITY_TEXT = { high: "高", medium: "中", low: "低" };
+
+function toPriorityText(priority) {
+  return PRIORITY_TEXT[priority] ?? PRIORITY_TEXT[DEFAULT_PRIORITY];
+}
+
 // 搜索契约（第 7 课执行第 3 课的任务单，契约先行）：
 // 一、入口：不新开接口，在本接口上加查询参数 keyword。
 // 二、匹配方式：标题里包含关键词就算命中，英文大小写不敏感。
@@ -32,10 +40,12 @@ function listTasks(req, res) {
   const pageSize = Number(req.query.pageSize) || 20;
   const start = (page - 1) * pageSize;
 
-  // 组装返回：每条任务带上 priority（没标的按默认档补），返回结构不变。
-  const items = filtered
-    .slice(start, start + pageSize)
-    .map((t) => ({ ...t, priority: t.priority ?? DEFAULT_PRIORITY }));
+  // 组装返回：每条任务带上 priority（没标的按默认档补）与 priorityText，
+  // 返回结构不变。
+  const items = filtered.slice(start, start + pageSize).map((t) => {
+    const priority = t.priority ?? DEFAULT_PRIORITY;
+    return { ...t, priority, priorityText: toPriorityText(priority) };
+  });
 
   res.json({
     total: filtered.length,
