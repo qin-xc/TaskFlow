@@ -1,6 +1,6 @@
 // src/api/tasks.js — 任务列表接口
 const { validateTitle, TITLE_MAX_LENGTH } = require("./validate");
-const { formatDate } = require("../utils/date");
+const { today, compareDates, isDateBefore } = require("../utils/date");
 
 const tasks = loadTasks();
 
@@ -48,13 +48,8 @@ function listTasks(req, res) {
       .map((t, i) => [t, i])
       .sort((a, b) => {
         if (sort === "dueDate") {
-          const da = a[0].dueDate || "";
-          const db = b[0].dueDate || "";
-          if (da !== db) {
-            if (!da) return 1;
-            if (!db) return -1;
-            return da < db ? -1 : 1;
-          }
+          const diff = compareDates(a[0].dueDate, b[0].dueDate);
+          if (diff !== 0) return diff;
         } else {
           const diff =
             rank[a[0].priority ?? DEFAULT_PRIORITY] - rank[b[0].priority ?? DEFAULT_PRIORITY];
@@ -73,10 +68,10 @@ function listTasks(req, res) {
   // 组装返回：每条任务带上 priority（没标的按默认档补）与 priorityText，
   // 再派生 isOverdue（第 12 课）：截止日期早于今天、且还没完成，就算逾期。
   // isOverdue 是算出来的，不往数据里存。
-  const today = formatDate(new Date());
+  const todayStr = today();
   const items = ordered.slice(start, start + pageSize).map((t) => {
     const priority = t.priority ?? DEFAULT_PRIORITY;
-    const isOverdue = t.dueDate < today && t.status !== "done";
+    const isOverdue = isDateBefore(t.dueDate, todayStr) && t.status !== "done";
     return { ...t, priority, priorityText: toPriorityText(priority), isOverdue };
   });
 
