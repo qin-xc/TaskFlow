@@ -122,4 +122,33 @@ function loadTasks() {
   ];
 }
 
-module.exports = { tasks, loadTasks, listTasks, validateTitle, TITLE_MAX_LENGTH };
+// 批量删除（第 15 课执行第 13 课拆的第一张单，约定见 docs/任务单-批量删除-1-接口端点.md）：
+// ids 逗号分隔；存在的删掉进 deleted，不存在的进 missing（不中断整批），
+// 返回删完后的剩余总数 remaining。ids 缺失或为空时返回 error，不删任何数据。
+function batchDeleteTasks(req, res) {
+  const raw = (req.query.ids || "").trim();
+  // 先剔掉空段再转数字：Number("") 是 0，混进来会把空参数当成 id=0。
+  const ids = raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s !== "")
+    .map(Number)
+    .filter((n) => Number.isInteger(n));
+  if (ids.length === 0) {
+    return res.json({ error: "ids 不能为空" });
+  }
+  const deleted = [];
+  const missing = [];
+  for (const id of ids) {
+    const idx = tasks.findIndex((t) => t.id === id);
+    if (idx === -1) {
+      missing.push(id);
+    } else {
+      tasks.splice(idx, 1);
+      deleted.push(id);
+    }
+  }
+  res.json({ deleted, missing, remaining: tasks.length });
+}
+
+module.exports = { tasks, loadTasks, listTasks, validateTitle, TITLE_MAX_LENGTH, batchDeleteTasks };

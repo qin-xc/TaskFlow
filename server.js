@@ -3,7 +3,7 @@
 // 方便本地把接口跑起来看；课程演示看的代码都在 src/ 和 web/ 里。)
 // 运行：npm start，然后打开 http://localhost:3000/api/tasks
 const http = require("http");
-const { listTasks } = require("./src/api/tasks");
+const { listTasks, batchDeleteTasks } = require("./src/api/tasks");
 const { listUsers } = require("./src/api/users");
 
 const PORT = process.env.PORT || 3000;
@@ -25,6 +25,8 @@ function wrap(req, res, handler) {
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, `http://localhost:${PORT}`);
   if (pathname === "/api/tasks") return wrap(req, res, listTasks);
+  if (pathname === "/api/tasks/batch-delete" && req.method === "POST")
+    return wrap(req, res, batchDeleteTasks);
   if (pathname === "/api/users") return wrap(req, res, listUsers);
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(

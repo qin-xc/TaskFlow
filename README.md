@@ -48,6 +48,14 @@ curl "http://localhost:3000/api/tasks?status=done&pageSize=2&page=2"
 # {"total":5,"page":2,"pageSize":2,"items":[{"id":11,"title":"整理用户反馈","assignee":"小王","status":"done","priority":"low","dueDate":"2026-10-25"},{"id":15,"title":"复核数据备份","assignee":"小陈","status":"done","priority":"medium","dueDate":"2026-10-27"}]}
 ```
 
+### 批量删除：POST /api/tasks/batch-delete（第 15 课）
+
+要删的 id 放在查询参数里、逗号分隔，如 `?ids=3,5,9`。返回
+`{ deleted, missing, remaining }`：实际删掉的 id、传了但不存在的 id、
+删完后还剩的任务总数。不存在的 id 只进 missing，不中断整批；
+ids 缺失或为空时返回 `{ "error": "ids 不能为空" }`，不删任何数据。
+约定原文见 `docs/任务单-批量删除-1-接口端点.md`。
+
 ### 用户列表：GET /api/users
 
 无参数，返回全部用户数组，字段为 `id、name`。任务的 assignee 与这里的 name 对应。
