@@ -3,31 +3,50 @@ import { useEffect, useState } from "react";
 import TaskItem from "./TaskItem.jsx";
 
 export default function TaskList() {
-  const [tasks, setTasks] = useState([]);
+  const [data, setData] = useState({ total: 0, page: 1, pageSize: 20, items: [] });
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    const query = status ? `?status=${status}` : "";
-    fetch(`/api/tasks${query}`)
+    const params = new URLSearchParams({ page, pageSize: 20 });
+    if (status) params.set("status", status);
+    fetch(`/api/tasks?${params}`)
       .then((r) => r.json())
-      .then(setTasks);
-  }, [status]);
+      .then(setData);
+  }, [status, page]);
+
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
   return (
     <section>
-      <select value={status} onChange={(e) => setStatus(e.target.value)}>
+      <select
+        value={status}
+        onChange={(e) => {
+          setStatus(e.target.value);
+          setPage(1);
+        }}
+      >
         <option value="">全部状态</option>
         <option value="todo">待办</option>
         <option value="doing">进行中</option>
         <option value="done">已完成</option>
       </select>
-      {/* 当前一次加载全部任务，没有分页：任务一多页面就会一次加载全部数据，
-          这正是第 1 课 Codex 演示要解决的第二个问题。 */}
       <ul>
-        {tasks.map((t) => (
+        {data.items.map((t) => (
           <TaskItem key={t.id} task={t} />
         ))}
       </ul>
+      <div className="pager">
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          上一页
+        </button>
+        <span>
+          第 {page} / {totalPages} 页（共 {data.total} 条）
+        </span>
+        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+          下一页
+        </button>
+      </div>
     </section>
   );
 }

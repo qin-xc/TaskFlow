@@ -5,15 +5,24 @@ function listTasks(req, res) {
   const status = req.query.status;
   const assignee = req.query.assignee;
 
-  const list = tasks.filter((t) => {
+  // 先按筛选参数过滤，再分页（任务单的约束：筛选行为不能变）。
+  const filtered = tasks.filter((t) => {
     if (status && t.status !== status) return false;
     if (assignee && t.assignee !== assignee) return false;
     return true;
   });
 
-  // 当前实现一次返回全部符合条件的任务，还没有分页。
-  // 第 1 课的 Codex 演示任务，就是按任务单给这里加分页。
-  res.json(list);
+  // 分页参数：page 从 1 开始，pageSize 默认 20（任务单要求每页 20 条）。
+  const page = Number(req.query.page) || 1;
+  const pageSize = Number(req.query.pageSize) || 20;
+  const start = (page - 1) * pageSize;
+
+  res.json({
+    total: filtered.length,
+    page,
+    pageSize,
+    items: filtered.slice(start, start + pageSize),
+  });
 }
 
 // 演示数据：任务字段为标题（title）、负责人（assignee）、
