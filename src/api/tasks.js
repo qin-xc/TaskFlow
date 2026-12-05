@@ -25,14 +25,23 @@ function validateTitle(title) {
 // 数据里还没标优先级的任务，组装返回时按默认档 medium 补上。
 const DEFAULT_PRIORITY = "medium";
 
+// 搜索契约（第 7 课执行第 3 课的任务单，契约先行）：
+// 一、入口：不新开接口，在本接口上加查询参数 keyword。
+// 二、匹配方式：标题里包含关键词就算命中，英文大小写不敏感。
+// 三、空关键词：keyword 不传或为空（含纯空格），当作没有搜索。
+// 四、无结果：一条都没命中时返回空列表、total 为 0，不报错、不凑数。
+// 五、特殊字符：百分号、引号等一律按普通字符处理。
+// 总规矩：返回结构不变，搜索能和状态/负责人筛选、分页叠加使用。
 function listTasks(req, res) {
   const status = req.query.status;
   const assignee = req.query.assignee;
+  const keyword = (req.query.keyword || "").trim();
 
   // 先按筛选参数过滤，再分页（任务单的约束：筛选行为不能变）。
   const filtered = tasks.filter((t) => {
     if (status && t.status !== status) return false;
     if (assignee && t.assignee !== assignee) return false;
+    if (keyword && !t.title.toLowerCase().includes(keyword.toLowerCase())) return false;
     return true;
   });
 

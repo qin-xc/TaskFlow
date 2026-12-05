@@ -9,6 +9,7 @@ export default function TaskList() {
   const [page, setPage] = useState(1);
   const [newTitle, setNewTitle] = useState("");
   const [titleError, setTitleError] = useState("");
+  const [keyword, setKeyword] = useState("");
 
   // 新建任务时标题先过校验（第 5 课）：不合法就拦下提交，
   // 在输入框下面给出明确提示；通过时不提示、直接放行。
@@ -26,10 +27,11 @@ export default function TaskList() {
   useEffect(() => {
     const params = new URLSearchParams({ page, pageSize: 20 });
     if (status) params.set("status", status);
+    if (keyword) params.set("keyword", keyword);
     fetch(`/api/tasks?${params}`)
       .then((r) => r.json())
       .then(setData);
-  }, [status, page]);
+  }, [status, page, keyword]);
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
@@ -44,6 +46,14 @@ export default function TaskList() {
         <button type="submit">保存</button>
         {titleError && <p className="title-error">{titleError}</p>}
       </form>
+      <input
+        value={keyword}
+        onChange={(e) => {
+          setKeyword(e.target.value);
+          setPage(1);
+        }}
+        placeholder="按标题搜索"
+      />
       <select
         value={status}
         onChange={(e) => {
@@ -61,6 +71,7 @@ export default function TaskList() {
           <TaskItem key={t.id} task={t} />
         ))}
       </ul>
+      {data.items.length === 0 && <p className="no-result">暂无匹配任务</p>}
       <div className="pager">
         <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
           上一页
