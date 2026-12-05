@@ -12,6 +12,7 @@ export default function TaskList() {
   const [keyword, setKeyword] = useState("");
   const [selected, setSelected] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [importReport, setImportReport] = useState("");
 
   // 新建任务时标题先过校验（第 5 课）：不合法就拦下提交，
   // 在输入框下面给出明确提示；通过时不提示、直接放行。
@@ -41,6 +42,29 @@ export default function TaskList() {
       .then(() => {
         setSelected([]);
         setRefreshKey((k) => k + 1);
+      });
+  }
+
+  // 导入导出（第 20 课）：导出直接下 JSON 文件；导入选文件读入后 POST，
+  // 回来把导入/跳过/无效的条数亮在页面上——判重报告要可查，不许默默吞掉。
+  function handleImport(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    file
+      .text()
+      .then((text) =>
+        fetch("/api/tasks/import", { method: "POST", body: text }).then((r) => r.json())
+      )
+      .then((result) => {
+        if (result.error) {
+          setImportReport(`导入失败：${result.error}`);
+        } else {
+          setImportReport(
+            `导入 ${result.imported} 条，跳过重复 ${result.skipped} 条，无效 ${result.invalid} 条`
+          );
+          setRefreshKey((k) => k + 1);
+        }
+        e.target.value = "";
       });
   }
 
@@ -94,6 +118,14 @@ export default function TaskList() {
       <button disabled={selected.length === 0} onClick={handleBatchDelete}>
         删除所选（{selected.length}）
       </button>
+      <a href="/api/tasks/export" download="taskflow-export.json">
+        导出 JSON
+      </a>
+      <label>
+        导入 JSON
+        <input type="file" accept=".json,application/json" onChange={handleImport} />
+      </label>
+      {importReport && <p className="import-report">{importReport}</p>}
       <ul>
         {data.items.map((t) => (
           <TaskItem

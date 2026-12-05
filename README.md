@@ -56,6 +56,14 @@ curl "http://localhost:3000/api/tasks?status=done&pageSize=2&page=2"
 ids 缺失或为空时返回 `{ "error": "ids 不能为空" }`，不删任何数据。
 约定原文见 `docs/任务单-批量删除-1-接口端点.md`。
 
+### 导入导出：GET /api/tasks/export、POST /api/tasks/import（第 20 课）
+
+格式为 JSON：导出返回 `{ tasks: [...] }`（数据里的原始记录）；
+导入收同样的 JSON 文本，返回 `{ imported, skipped, invalid, total }`。
+判重按「标题＋截止日期」：都相同才算重复、跳过并报告条数；
+字段对不上的条目计入 invalid 并报告。约定原文见
+`docs/任务单-导入导出.md`。
+
 ### 用户列表：GET /api/users
 
 无参数，返回全部用户数组，字段为 `id、name`。任务的 assignee 与这里的 name 对应。

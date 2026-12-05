@@ -3,16 +3,16 @@
 // 方便本地把接口跑起来看；课程演示看的代码都在 src/ 和 web/ 里。)
 // 运行：npm start，然后打开 http://localhost:3000/api/tasks
 const http = require("http");
-const { listTasks, batchDeleteTasks } = require("./src/api/tasks");
+const { listTasks, batchDeleteTasks, exportTasks, importTasks } = require("./src/api/tasks");
 const { listUsers } = require("./src/api/users");
 
 const PORT = process.env.PORT || 3000;
 
-function wrap(req, res, handler) {
+function wrap(req, res, handler, body) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const query = Object.fromEntries(url.searchParams);
   handler(
-    { query },
+    { query, body },
     {
       json(data) {
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -27,6 +27,14 @@ const server = http.createServer((req, res) => {
   if (pathname === "/api/tasks") return wrap(req, res, listTasks);
   if (pathname === "/api/tasks/batch-delete" && req.method === "POST")
     return wrap(req, res, batchDeleteTasks);
+  if (pathname === "/api/tasks/export") return wrap(req, res, exportTasks);
+  if (pathname === "/api/tasks/import" && req.method === "POST") {
+    // 导入要收 JSON 文本：把请求体读完再交给处理函数。
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => wrap(req, res, importTasks, body));
+    return;
+  }
   if (pathname === "/api/users") return wrap(req, res, listUsers);
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(

@@ -1,6 +1,6 @@
 {
   "name": "taskflow",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "TaskFlow —— Copilot 与 Codex 课程的贯穿练习项目（按第 1 课画面结构对齐版）",
   "type": "commonjs",

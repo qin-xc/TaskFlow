@@ -146,4 +146,75 @@ function batchDeleteTasks(req, res) {
   res.json({ deleted, missing, remaining: tasks.length });
 }
 
-module.exports = { tasks, loadTasks, listTasks, validateTitle, TITLE_MAX_LENGTH, batchDeleteTasks };
+// 导出（第 20 课结业 Issue，决策见 docs/结业Issue预选单.md 与 docs/任务单-导入导出.md）：
+// 格式定为 JSON，返回 { tasks: [...] }，就是数据里的原始记录，方便往返导入逐条核对。
+function exportTasks(req, res) {
+  res.json({ tasks: tasks.map((t) => ({ ...t })) });
+}
+
+// 导入：收导出格式的 JSON 文本（也接受裸数组）。
+// 判重按「标题＋截止日期」：都相同才算重复，重复的跳过并在结果里报告条数；
+// 只同标题、不同日期的，当作新任务导入。
+// 字段对不上的条目（标题缺失或过不了校验、没负责人、没截止日期、状态或
+// 优先级取值不合法）整条跳过，计入 invalid 并报告，不许默默吞掉。
+// id 不收外部的：按现有最大 id 往后排，保证存储内唯一。
+function importTasks(req, res) {
+  let parsed;
+  try {
+    parsed = JSON.parse(req.body || "");
+  } catch {
+    return res.json({ error: "导入数据不是合法的 JSON" });
+  }
+  const incoming = Array.isArray(parsed) ? parsed : parsed.tasks;
+  if (!Array.isArray(incoming)) {
+    return res.json({ error: "导入数据里没有任务列表" });
+  }
+  let imported = 0;
+  let skipped = 0;
+  let invalid = 0;
+  let nextId = tasks.reduce((max, t) => Math.max(max, t.id), 0) + 1;
+  for (const item of incoming) {
+    const status = item && item.status === undefined ? "todo" : item && item.status;
+    const shapeOk =
+      item &&
+      typeof item.title === "string" &&
+      validateTitle(item.title).ok &&
+      typeof item.assignee === "string" &&
+      item.assignee !== "" &&
+      typeof item.dueDate === "string" &&
+      item.dueDate !== "" &&
+      ["todo", "doing", "done"].includes(status) &&
+      (item.priority === undefined || ["high", "medium", "low"].includes(item.priority));
+    if (!shapeOk) {
+      invalid += 1;
+      continue;
+    }
+    const dup = tasks.some((t) => t.title === item.title && t.dueDate === item.dueDate);
+    if (dup) {
+      skipped += 1;
+      continue;
+    }
+    const task = {
+      id: nextId++,
+      title: item.title,
+      assignee: item.assignee,
+      status,
+      dueDate: item.dueDate,
+    };
+    if (item.priority !== undefined) task.priority = item.priority;
+    tasks.push(task);
+    imported += 1;
+  }
+  res.json({ imported, skipped, invalid, total: tasks.length });
+}
+
+module.exports = {
+  tasks,
+  loadTasks,
+  listTasks,
+  validateTitle,
+  TITLE_MAX_LENGTH,
+  batchDeleteTasks,
+  exportTasks,
+  importTasks,
+};
