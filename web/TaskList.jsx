@@ -1,11 +1,27 @@
 // web/TaskList.jsx — 任务列表组件
 import { useEffect, useState } from "react";
 import TaskItem from "./TaskItem.jsx";
+import { validateTitle } from "../src/api/tasks.js";
 
 export default function TaskList() {
   const [data, setData] = useState({ total: 0, page: 1, pageSize: 20, items: [] });
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [newTitle, setNewTitle] = useState("");
+  const [titleError, setTitleError] = useState("");
+
+  // 新建任务时标题先过校验（第 5 课）：不合法就拦下提交，
+  // 在输入框下面给出明确提示；通过时不提示、直接放行。
+  function handleCreate(e) {
+    e.preventDefault();
+    const result = validateTitle(newTitle);
+    if (!result.ok) {
+      setTitleError(result.error);
+      return;
+    }
+    setTitleError("");
+    setNewTitle("");
+  }
 
   useEffect(() => {
     const params = new URLSearchParams({ page, pageSize: 20 });
@@ -19,6 +35,15 @@ export default function TaskList() {
 
   return (
     <section>
+      <form onSubmit={handleCreate}>
+        <input
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder="新建任务的标题"
+        />
+        <button type="submit">保存</button>
+        {titleError && <p className="title-error">{titleError}</p>}
+      </form>
       <select
         value={status}
         onChange={(e) => {
